@@ -1,4 +1,10 @@
-import { authorize, refresh, AuthorizeResult, RefreshResult } from 'react-native-app-auth';
+/* eslint-disable no-console */
+import {
+  authorize,
+  refresh,
+  AuthorizeResult,
+  RefreshResult,
+} from 'react-native-app-auth';
 import { keycloakConfig } from '../config/keycloak.config';
 import { secureStorageService } from './SecureStorageService';
 
@@ -14,17 +20,20 @@ export class AuthService {
       console.log('Iniciando proceso de autenticación con Keycloak...');
       const result = await authorize(this.config);
       console.log('Autenticación exitosa:', result);
-      
+
       // Almacenar tokens de forma segura
       if (result.accessToken && result.refreshToken) {
-        await secureStorageService.saveTokens(result.accessToken, result.refreshToken);
+        await secureStorageService.saveTokens(
+          result.accessToken,
+          result.refreshToken,
+        );
       }
-      
+
       // Almacenar datos del usuario si están disponibles
       if (result.idToken) {
         await secureStorageService.saveUserData({ idToken: result.idToken });
       }
-      
+
       return result;
     } catch (error) {
       console.error('Error en autenticación:', error);
@@ -76,6 +85,14 @@ export class AuthService {
    */
   async getStoredAccessToken(): Promise<string | null> {
     return await secureStorageService.getAccessToken();
+  }
+
+  /**
+   * Obtiene el id token almacenado
+   */
+  async getStoredIdToken(): Promise<string | null> {
+    const userData = await secureStorageService.getUserData();
+    return userData?.idToken || null;
   }
 
   /**

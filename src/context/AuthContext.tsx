@@ -1,8 +1,15 @@
+/* eslint-disable no-console */
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { AuthorizeResult } from 'react-native-app-auth';
+import { jwtDecode } from 'jwt-decode';
 import { authService } from '../services/AuthService';
 
 interface User {
+  name?: string;
+  email?: string;
+  preferred_username?: string;
+  given_name?: string;
+  family_name?: string;
   idToken?: string;
   [key: string]: any;
 }
@@ -34,22 +41,37 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       setLoading(true);
       console.log('Iniciando login desde AuthContext...');
-      
+
       // Siguiendo la documentación: "Initiating the Auth Process"
       const result: AuthorizeResult = await authService.login();
-      
+
       // Almacenar tokens y datos del usuario
       setAccessToken(result.accessToken);
       setRefreshToken(result.refreshToken);
       setIsAuthenticated(true);
-      
+
       // Si hay información del usuario en el token, la almacenamos
       if (result.idToken) {
-        // Aquí podrías decodificar el JWT para obtener información del usuario
-        const userData: User = { idToken: result.idToken };
-        setUser(userData);
+        try {
+          // Decodificar el JWT para obtener información del usuario
+          const decodedToken = jwtDecode<any>(result.idToken);
+          const userData: User = {
+            idToken: result.idToken,
+            name: decodedToken.name,
+            email: decodedToken.email,
+            preferred_username: decodedToken.preferred_username,
+            given_name: decodedToken.given_name,
+            family_name: decodedToken.family_name,
+          };
+          setUser(userData);
+          console.log('Información del usuario:', userData);
+        } catch (decodeError) {
+          console.error('Error decodificando token:', decodeError);
+          const userData: User = { idToken: result.idToken };
+          setUser(userData);
+        }
       }
-      
+
       console.log('Login completado exitosamente');
     } catch (error) {
       console.error('Error en login:', error);
@@ -90,6 +112,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           if (storedToken) {
             setAccessToken(storedToken);
             setIsAuthenticated(true);
+
+            // Intentar obtener información del usuario desde el token almacenado
+            try {
+              const storedIdToken = await authService.getStoredIdToken();
+              if (storedIdToken) {
+                const decodedToken = jwtDecode<any>(storedIdToken);
+                const userData: User = {
+                  idToken: storedIdToken,
+                  name: decodedToken.name,
+                  email: decodedToken.email,
+                  preferred_username: decodedToken.preferred_username,
+                  given_name: decodedToken.given_name,
+                  family_name: decodedToken.family_name,
+                };
+                setUser(userData);
+              }
+            } catch (userError) {
+              console.error(
+                'Error obteniendo información del usuario:',
+                userError,
+              );
+            }
           }
         }
       } catch (error) {

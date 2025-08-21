@@ -8,10 +8,31 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
+import { Clipboard } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import { useTokenData } from '../hooks/useTokenData';
 
 export const AppContent: React.FC = () => {
-  const { isAuthenticated, user, login, logout, loading } = useAuth();
+  const {
+    isAuthenticated,
+    accessToken,
+    login,
+    logout,
+    loading,
+  } = useAuth();
+  const { userInfo, roles, session } = useTokenData();
+
+  // Función para copiar token
+  const copyToken = () => {
+    if (accessToken) {
+      Clipboard.setString(accessToken);
+      Alert.alert('Token copiado', 'El token ha sido copiado al portapapeles');
+    }
+  };
+
+
+
+
 
   const handleLogin = async () => {
     try {
@@ -61,17 +82,75 @@ export const AppContent: React.FC = () => {
       ) : (
         <View style={styles.userSection}>
           <Text style={styles.welcomeText}>¡Bienvenido!</Text>
-          {user && (
-            <View style={styles.userInfo}>
+          {userInfo && (
+            <View style={styles.userCard}>
+              <Text style={styles.userCardTitle}>Información del Usuario</Text>
+              <Text style={styles.userInfoText}>ID: {userInfo.id}</Text>
+              <Text style={styles.userInfoText}>Nombre: {userInfo.name}</Text>
+              <Text style={styles.userInfoText}>Email: {userInfo.email}</Text>
               <Text style={styles.userInfoText}>
-                Nombre:{' '}
-                {user.name || user.preferred_username || 'No disponible'}
+                Usuario: {userInfo.username}
               </Text>
-              {user.email && (
-                <Text style={styles.userInfoText}>Email: {user.email}</Text>
-              )}
+              <Text style={styles.userInfoText}>
+                Email Verificado: {userInfo.emailVerified ? 'Sí' : 'No'}
+              </Text>
             </View>
           )}
+
+          {roles && (
+            <View style={styles.userCard}>
+              <Text style={styles.userCardTitle}>Roles y Permisos</Text>
+              <Text style={styles.userInfoText}>
+                Roles: {roles.realmRoles.join(', ')}
+              </Text>
+              <Text style={styles.userInfoText}>
+                Admin: {roles.isAdmin ? 'Sí' : 'No'}
+              </Text>
+              <Text style={styles.userInfoText}>
+                Dealer: {roles.isDealer ? 'Sí' : 'No'}
+              </Text>
+            </View>
+          )}
+
+          {session && (
+            <View style={styles.userCard}>
+              <Text style={styles.userCardTitle}>Información de Sesión</Text>
+              <Text style={styles.userInfoText}>
+                Expira: {session.expiresAt.toLocaleString()}
+              </Text>
+              <Text style={styles.userInfoText}>
+                Tiempo restante: {Math.floor(session.timeUntilExpiry / 60)} min
+              </Text>
+              <Text style={styles.userInfoText}>
+                Estado: {session.isExpired ? 'Expirada' : 'Activa'}
+              </Text>
+            </View>
+          )}
+
+          {accessToken && (
+            <View style={styles.tokenSection}>
+              <View style={styles.tokenHeader}>
+                <Text style={styles.tokenLabel}>Token de Acceso:</Text>
+                <View style={styles.tokenActions}>
+                  <TouchableOpacity
+                    style={styles.copyButton}
+                    onPress={copyToken}
+                  >
+                    <Text style={styles.copyButtonText}>Copiar</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+              <Text
+                style={styles.tokenText}
+                numberOfLines={3}
+                ellipsizeMode='middle'
+              >
+                {accessToken}
+              </Text>
+            </View>
+          )}
+
+
           <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
             <Text style={styles.logoutButtonText}>Cerrar Sesión</Text>
           </TouchableOpacity>
@@ -88,6 +167,17 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: 20,
+  },
+  copyButton: {
+    backgroundColor: '#007AFF',
+    borderRadius: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  copyButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '600',
   },
   description: {
     color: '#666',
@@ -142,6 +232,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+
+
   subtitle: {
     color: '#666',
     fontSize: 16,
@@ -154,28 +246,63 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 10,
   },
-  userInfo: {
+  tokenActions: {
+    flexDirection: 'row',
+  },
+  tokenHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+    width: '100%',
+  },
+  tokenLabel: {
+    color: '#333',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  tokenSection: {
+    marginTop: 10,
+  },
+
+  tokenText: {
+    backgroundColor: '#f8f8f8',
+    borderRadius: 4,
+    color: '#666',
+    fontFamily: 'monospace',
+    fontSize: 12,
+    padding: 8,
+  },
+  userCard: {
     backgroundColor: 'white',
     borderRadius: 8,
     elevation: 1,
-    marginBottom: 30,
-    padding: 20,
+    marginBottom: 15,
+    padding: 15,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.1,
     shadowRadius: 2,
+    width: '100%',
+  },
+  userCardTitle: {
+    color: '#007AFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 10,
   },
   userInfoText: {
     color: '#333',
-    fontSize: 16,
+    fontSize: 14,
     marginBottom: 5,
   },
   userSection: {
     alignItems: 'center',
   },
+
   welcomeText: {
-    color: '#333',
-    fontSize: 24,
+    color: '#007AFF',
+    fontSize: 18,
     fontWeight: 'bold',
     marginBottom: 20,
   },

@@ -3,17 +3,23 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const ACCESS_TOKEN_KEY = 'access_token';
 const REFRESH_TOKEN_KEY = 'refresh_token';
+const ACCESS_TOKEN_EXPIRATION_KEY = 'access_token_expiration';
 const USER_DATA_KEY = 'user_data';
 
 export class SecureStorageService {
   /**
    * Guarda los tokens de acceso y refresh
    */
-  async saveTokens(accessToken: string, refreshToken: string): Promise<void> {
+  async saveTokens(accessToken: string, refreshToken: string, accessTokenExpirationDate?: string): Promise<void> {
     try {
       console.log('Guardando tokens...');
       await AsyncStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
       await AsyncStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+      
+      if (accessTokenExpirationDate) {
+        await AsyncStorage.setItem(ACCESS_TOKEN_EXPIRATION_KEY, accessTokenExpirationDate);
+      }
+      
       console.log('Tokens guardados exitosamente');
     } catch (error) {
       console.error('Error al guardar tokens:', error);
@@ -43,6 +49,19 @@ export class SecureStorageService {
       return token && token.trim() !== '' ? token : null;
     } catch (error) {
       console.error('Error al obtener refresh token:', error);
+      return null;
+    }
+  }
+
+  /**
+   * Obtiene la fecha de expiración del access token
+   */
+  async getAccessTokenExpirationDate(): Promise<string | null> {
+    try {
+      const expirationDate = await AsyncStorage.getItem(ACCESS_TOKEN_EXPIRATION_KEY);
+      return expirationDate && expirationDate.trim() !== '' ? expirationDate : null;
+    } catch (error) {
+      console.error('Error al obtener fecha de expiración del token:', error);
       return null;
     }
   }
@@ -86,6 +105,7 @@ export class SecureStorageService {
 
       await AsyncStorage.removeItem(ACCESS_TOKEN_KEY);
       await AsyncStorage.removeItem(REFRESH_TOKEN_KEY);
+      await AsyncStorage.removeItem(ACCESS_TOKEN_EXPIRATION_KEY);
       await AsyncStorage.removeItem(USER_DATA_KEY);
 
       console.log('Todos los datos han sido eliminados exitosamente');

@@ -51,7 +51,7 @@ export class AuthService {
       const result = await refresh(this.config, {
         refreshToken: refreshToken,
       });
-      
+
       // Almacenar los nuevos tokens
       if (result.accessToken) {
         await secureStorageService.saveTokens(
@@ -60,7 +60,7 @@ export class AuthService {
           result.accessTokenExpirationDate,
         );
       }
-      
+
       console.log('Token refrescado exitosamente');
       return result;
     } catch (error) {
@@ -97,6 +97,8 @@ export class AuthService {
   async getStoredAccessToken(): Promise<string | null> {
     return await secureStorageService.getAccessToken();
   }
+
+
 
   /**
    * Obtiene la fecha de expiración del access token almacenado

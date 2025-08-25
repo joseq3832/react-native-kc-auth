@@ -18,4 +18,5 @@ export const keycloakConfig: AuthConfiguration = {
       'https://staging-auth.seminuevos.com/realms/develop/clients-registrations/openid-connect',
   },
   usePKCE: true,
+  // iosCustomBrowser: 'safari'
 };
